@@ -176,8 +176,12 @@ configuration {
       sorting-method:    "name";
   }
   recursivebrowser {
-      filter-regex: "(.*Music.*|.*node_modules.*|.*__.*|.*target.*|.*dist.*|.*build.*|.*\\.o|.*/\\..*)";
-      directory: "~";
+      // filter-regex matches the basename only; matching a directory prunes its whole subtree.
+      // Hides tool/cache/build noise and generated artifacts; .config, .dotfiles, .clang-format, .nvim.lua stay visible.
+      // astah_uml and JFLAP7.1 file trees are hidden; both stay launchable as apps via ~/.local/share/applications/*.desktop in drun.
+      filter-regex: "^\\.(git|cache|local|npm|pyenv|rbenv|vscode|vscode-oss|vscode-shared|cargo|rustup|gradle|m2|java|zoom|eclipse|codex|bun|dotnet|venv|nvm|volta|pnpm-store|yarn|deno|astah|floorp|gemini|ruff_cache|pytest_cache|mypy_cache|tox|nox|eggs|metadata|settings|idea|angular|next|nuxt|turbo|parcel-cache|svelte-kit|vite|webpack|railway)$|^(node_modules|target|build|dist|__pycache__|venv|site-packages|Music|zen|opera|google-chrome|net\\.imput\\.helium|vivaldi|Code - OSS|BraveSoftware|chromium|Code|cache|Cache|CachedData|GPUCache|Code Cache|.*_json_cache|coverage|htmlcov|telemetry|index-files|logs|out|mozilla|__MACOSX|\\.DS_Store|Thumbs\\.db|desktop\\.ini|javafx-sdk-.*|h2|javadoc|resource-files|.*Javadocs?|outputs|sessions|.*Documentation|script-files|LosslessCut|libreoffice|obs-studio|aseprite|lists|astah_uml|astah_uml_license.*|JFLAP7\\.1|.*\\.min\\.js|.*\\.min\\.css|.*~)$|\\.(o|obj|pyc|pyo|class|so|a|dylib|dll|exe|db|sqlite|sqlite-wal|sqlite-shm|db-lock|log|orig|bak|tmp|swp|swo|classpath|fxbuild|project|map|npy|joblib|pkl|pickle|h5|hdf5|pt|pth|onnx|cbm|sav|mat|jar|war|ear|zip|tar|gz|tgz|bz2|xz|7z|rar)$";
+      directory: "/home/yogi";
+      command: "/home/yogi/.config/rofi/open-file.sh";
   }
 }
 
