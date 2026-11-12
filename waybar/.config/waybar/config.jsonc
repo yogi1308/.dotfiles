@@ -19,7 +19,9 @@
         "cpu",
         "memory"
         // "mpd",
-        // "custom/mpd-pause"
+        // "custom/mpd-prev",
+        // "custom/mpd-pause",
+        // "custom/mpd-next"
     ],
     "modules-center": [
         // "hyprland/window",
