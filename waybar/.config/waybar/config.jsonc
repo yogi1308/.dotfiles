@@ -31,6 +31,7 @@
         "hyprland/special-workspaces"
     ],
     "modules-right": [
+        "custom/toggle-sleep",
         "custom/kdeconnect",
         "custom/notification",
         "backlight",
@@ -370,5 +371,14 @@
         "on-click": "swaync-client -t -sw",
         "on-click-right": "swaync-client -d -sw",
         "escape": true
+    },
+    "custom/toggle-sleep": {
+        "format": "{}",
+        "exec-if": "pgrep -f '^sleep 100000000'",
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"󰒳\",\"tooltip\":\"Sleep Inhibited\"}'",
+        "signal": 8,
+        "tooltip": true,
+        "on-click": "pkill -f '^sleep 100000000' && notify-send 'nosleep OFF' && pkill -RTMIN+8 waybar"
     }
 }

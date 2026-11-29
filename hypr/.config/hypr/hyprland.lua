@@ -29,6 +29,12 @@ hl.monitor({
 	scale = "auto",
 })
 
+hl.config({
+	xwayland = {
+		force_zero_scaling = true,
+	},
+})
+
 -- Source: /home/yogi/.config/hypr/monitors.conf — convert this file to Lua and ensure it is on Lua's package.path.
 --##################
 --## MY PROGRAMS ###
@@ -65,7 +71,9 @@ local browser = "xdg-open https://"
 
 -- See https://wiki.hypr.land/Configuring/Environment-variables/
 
+hl.env("XCURSOR_THEME", "Adwaita")
 hl.env("XCURSOR_SIZE", "16")
+hl.env("HYPRCURSOR_THEME", "Adwaita")
 hl.env("HYPRCURSOR_SIZE", "16")
 
 --##################
@@ -224,6 +232,8 @@ local SUPER_ALT = mainMod .. " + ALT"
 
 hl.bind(mainMod .. " + return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
+hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd('kitty yazi'))
+hl.bind(mainMod .. " + O", hl.dsp.exec_cmd('kitty opencode'))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + space", hl.dsp.exec_cmd("pkill rofi || " .. menu))
 hl.bind(SUPER_ALT .. " + SPACE", hl.dsp.exec_cmd("pkill rofi || rofimoji"))
@@ -251,6 +261,7 @@ hl.bind(
 	hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit")
 )
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.dotfiles/scripts/.config/scripts/show-desktop.sh"))
+hl.bind(mainMod .. " + SHIFT + I", hl.dsp.exec_cmd("pkill -f '^sleep 100000000' && notify-send 'nosleep OFF' || (systemd-inhibit --what=sleep:idle:handle-lid-switch sleep 100000000 & notify-send 'nosleep ON'); pkill -RTMIN+8 waybar"))
 
 hl.bind(mainMod .. " + SHIFT + left", hl.dsp.window.swap({ direction = "l" }))
 hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.swap({ direction = "r" }))

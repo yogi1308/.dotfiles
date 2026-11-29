@@ -415,3 +415,8 @@ tooltip {
 #custom-notification {
     min-width: 16px;
 }
+
+#custom-toggle-sleep {
+    font-size: 15px;
+    padding: 0 10px;
+}
