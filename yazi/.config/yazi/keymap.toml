@@ -1,0 +1,5 @@
+# Quick image edits: press `e` on a file to open it in satty
+[[mgr.prepend_keymap]]
+on   = "e"
+run  = 'shell "shot edit $0" -- hovered'
+desc = "Edit image in satty"

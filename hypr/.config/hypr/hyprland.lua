@@ -660,13 +660,27 @@ hl.config({
 
 hl.on("hyprland.start", function()
 	hl.exec_cmd(
-		"waybar & swaync & hypridle & awww-daemon & hyprwhenthen run & hyprsunset & playerctld & swayosd-server & hyprmoncfgd"
+		"waybar & swaync & hypridle & awww-daemon & hyprsunset & playerctld & swayosd-server & hyprmoncfgd"
 	)
 	hl.exec_cmd("awww img ~/.dotfiles/backgrounds/.config/backgrounds/bg_edited.jpg")
 	hl.exec_cmd('gsettings set org.gnome.desktop.interface gtk-theme "Adwaita-dark"')
 	hl.exec_cmd('gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"')
 	hl.exec_cmd("clipse -listen")
 	hl.exec_cmd("snappy-switcher --daemon")
+end)
+
+-- Restore the wallpaper on monitors connected after startup.
+hl.on("monitor.added", function()
+	hl.exec_cmd("awww img ~/.dotfiles/backgrounds/.config/backgrounds/bg_edited.jpg")
+end)
+
+-- Maximize a window when it is the first/only window on its workspace.
+-- "maximized" keeps the gaps and waybar visible; "fullscreen" would cover them.
+hl.on("window.open", function(w)
+	local ws = w.workspace
+	if ws and not ws.special and #hl.get_workspace_windows(ws) == 1 and w.fullscreen == 0 then
+		hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "set" }))
+	end
 end)
 
 do
