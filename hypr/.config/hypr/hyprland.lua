@@ -238,12 +238,6 @@ hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + space", hl.dsp.exec_cmd("pkill rofi || " .. menu))
 hl.bind(SUPER_ALT .. " + SPACE", hl.dsp.exec_cmd("pkill rofi || rofimoji"))
 hl.bind(
-	SUPER_SHIFT .. " + SPACE",
-	hl.dsp.exec_cmd(
-		'pkill rofi || rofi -show rofiftw -modes "rofiftw:~/.config/rofiftw/rofiftw-wrapper.sh,surfraw:~/.config/surfraw/custom-rofi-surfraw.sh,llm:~/.config/rofillm/rofi-claude.sh"'
-	)
-)
-hl.bind(
 	mainMod .. " + CONTROL + SPACE",
 	hl.dsp.exec_cmd("pkill rofi || ~/.config/rofi-hyprland-keybinds-cheatsheet/rofi_keybinds.sh")
 )
@@ -551,7 +545,6 @@ hl.config({
 	-- bind = $mainMod, space, exec, pkill rofi || $menu
 	-- # bind = SUPER_ALT, SPACE, exec, pkill rofi || rofi -show emoji -modes "emoji:rofimoji --hidden-descriptions,math:rofimoji -f math --hidden-descriptions" -theme ~/.config/rofi/emoji-grid.rasi
 	-- bind = SUPER_ALT, SPACE, exec, pkill rofi || rofimoji
-	-- bind = $SUPER_SHIFT, SPACE, exec, pkill rofi || rofi -show rofiftw -modes "rofiftw:~/.config/rofiftw/rofiftw-wrapper.sh,surfraw:~/.config/surfraw/custom-rofi-surfraw.sh,llm:~/.config/rofillm/rofillm.sh"
 	-- bind = $mainMod CONTROL, SPACE, exec, pkill rofi || ~/.config/rofi-hyprland-keybinds-cheatsheet/rofi_keybinds.sh
 	-- bind = SUPER_ALT, R, exec, killall waybar && waybar &
 	-- bind = $mainMod, B, exec, pkill -USR1 waybar &
