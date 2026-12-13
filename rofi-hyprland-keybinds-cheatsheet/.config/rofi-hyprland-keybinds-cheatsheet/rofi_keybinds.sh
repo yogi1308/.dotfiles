@@ -1,41 +1,41 @@
 #!/bin/bash
+# Keybind cheatsheet. Desc = comment above each bind in keybinds.lua.
+D="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 
-HYPR_CONF="$HOME/.config/hypr/hyprland.conf"
+mapfile -t RAW < <(lua - "$D" <<'EOF'
+package.path = arg[1] .. "/?.lua;" .. package.path
+local function dsp(p) return setmetatable({}, {
+    __index = function(_, k) return dsp(p .. "." .. k) end,
+    __call = function(_, ...) return { p = p, a = { ... } } end }) end
+local const = { ["window.close"] = "killactive", ["window.float"] = "togglefloating", ["window.pseudo"] = "pseudo", ["window.drag"] = "movewindow" }
+local function cmd(d)
+    local a, n, t = d.a, d.p:sub(8), type(d.a[1]) == "table" and d.a[1] or {}
+    if const[n] then return const[n]
+    elseif n == "exec_cmd" then return "exec " .. a[1]
+    elseif n == "focus" then return t.workspace and "workspace " .. t.workspace or "movefocus " .. ({ left = "l", right = "r", up = "u", down = "d" })[t.direction]
+    elseif n == "window.swap" then return "movewindow " .. t.direction
+    elseif n == "window.move" then return "movetoworkspace " .. t.workspace
+    elseif n == "window.resize" then return (t.x or t.y) and "resizeactive " .. (t.x or 0) .. " " .. (t.y or 0) or "resizewindow"
+    elseif n == "layout" then return "layoutmsg " .. a[1] end
+    return n
+end
+hl = { dsp = dsp("hl.dsp"), bind = function(k, d) print(k .. "\t" .. cmd(d):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end }
+dofile(arg[1] .. "/modules/keybinds.lua")
+EOF
+)
 
-# 1. Capture the components using a regex that handles the 'exec, ' comma properly.
-# 2. We use a temporary delimiter '|' to separate parts.
-# 3. We use sed to escape '&' characters so they don't break Rofi's Pango markup.
-mapfile -t BINDINGS < <(grep -P '^bind\s*=' "$HYPR_CONF" | grep ' # ' | \
-    sed -E 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' | \
-    sed -E 's/^bind\s*=\s*([^,]*),\s*([^,]*),\s*(.*)\s*#\s*(.*)/<b>\1 + \2<\/b>|<i>\4<\/i>|<span color="gray">\3<\/span>/')
+mapfile -t DESCS < <(awk '/^--/{d=$0} /hl\.bind\(/{print d}' "$D/modules/keybinds.lua" | sed 's/^-- *//')
 
-# column -t aligns the columns nicely for Rofi
-CHOICE=$(printf '%s\n' "${BINDINGS[@]}" | column -t -s '|' | rofi -dmenu -i -markup-rows -p "Hyprland Keybinds:")
+BINDINGS=()
+for i in "${!RAW[@]}"; do
+    IFS=$'\t' read -r k c <<<"${RAW[i]}"
+    BINDINGS+=("$k"$'\t'"${DESCS[i]:-}"$'\t'"<span color=\"gray\">$c</span>")
+done
 
+CHOICE=$(printf '%s\n' "${BINDINGS[@]}" | column -t -s $'\t' | rofi -dmenu -i -markup-rows -p "Hyprland Keybinds:")
 [[ -z "$CHOICE" ]] && exit 0
 
-# Extract the raw command from the span tag and unescape the HTML entities
-CMD=$(echo "$CHOICE" | sed -n 's/.*<span color="gray">\(.*\)<\/span>.*/\1/p' | \
-    sed 's/\&amp;/\&/g; s/\&lt;/</g; s/\&gt;/>/g' | xargs)
+CMD=$(sed -E 's/.*<span color="gray">(.*)<\/span>.*/\1/; s/&amp;/\&/g; s/&lt;/</g; s/&gt;/>/g' <<<"$CHOICE")
 
-resolve_hypr_vars() {
-    local cmd="$1"
-    while [[ "$cmd" == *\$* ]]; do
-        varname=$(echo "$cmd" | grep -oP '\$\w+' | head -1)
-        varkey="${varname#$}"
-        # Grab value, strip quotes and whitespace
-        varval=$(grep "^\s*\$$varkey\s*=" "$HYPR_CONF" | cut -d'=' -f2- | sed "s/^[[:space:]]*//;s/[[:space:]]*$//;s/^\"//;s/\"$//;s/^'//;s/'$//")
-        [[ -z "$varval" ]] && break
-        cmd="${cmd//$varname/$varval}"
-    done
-    echo "$cmd"
-}
-
-if [[ "$CMD" == exec* ]]; then
-    RUN=$(echo "$CMD" | sed -E 's/^exec,?\s*//')
-    RUN=$(resolve_hypr_vars "$RUN")
-    # Using 'sh -c' ensures that complex commands with '&&' or '&' execute correctly
-    sh -c "$RUN" &
-else
-    hyprctl dispatch $CMD
-fi
+if [[ $CMD == exec\ * ]]; then sh -c "${CMD#exec }" &
+else hyprctl dispatch $CMD; fi

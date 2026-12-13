@@ -37,6 +37,7 @@ hl.window_rule({
 hl.window_rule({ match = { class = "clipse" }, float = true, size = "800 400" })
 hl.window_rule({ match = { class = "bluetui" }, float = true, size = "800 400" })
 hl.window_rule({ match = { class = "nmtui" }, float = true, size = "800 400" })
+hl.window_rule({ match = { class = "Zen Browser" }, float = true, size = "" })
 hl.window_rule({ match = { title = ".*OnePlus Nord 5.*" }, float = true, size = "", move = "monitor_w-window_w-5 monitor_h-window_h-5" })
 hl.window_rule({ match = { class = "org.gnome.NautilusPreviewer" }, float = true, center = true, size = "" }) -- Sushi previews from Thunar
 
