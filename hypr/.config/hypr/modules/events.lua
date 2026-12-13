@@ -2,8 +2,8 @@ local vars = require("modules.vars")
 
 -- on startup
 hl.on("hyprland.start", function()
-	hl.exec_cmd("waybar & swaync & hypridle & awww-daemon & hyprsunset & playerctld & swayosd-server & hyprmoncfgd & mpd & clipse -listen & nectarlink-desktop --minimized &")
-	hl.exec_cmd("awww img " .. vars.wallpaper)
+	hl.exec_cmd("hypridle & hyprsunset & playerctld & swayosd-server & hyprmoncfgd & mpd & clipse -listen & nectarlink-desktop --minimized &")
+	hl.exec_cmd("~/.config/scripts/shell-switch start")
 	hl.exec_cmd('gsettings set org.gnome.desktop.interface gtk-theme "Adwaita-dark"')
 	hl.exec_cmd('gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"')
 	hl.exec_cmd(vars.terminal, { workspace = "1 silent" })

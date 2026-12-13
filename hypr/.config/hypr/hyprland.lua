@@ -1,8 +1,18 @@
-require("modules.vars")
+local vars = require("modules.vars")
 require("modules.animations")
 require("modules.env")
 require("modules.options")
 require("modules.keybinds")
+
+-- Shell-specific keybinds, selected by ~/.config/shell-profile.
+local shell_binds = {
+	noctalia = "keybinds-noctalia.lua",
+	quickshell = "keybinds-legacy.lua",
+}
+local bind_file = shell_binds[vars.shell] or "keybinds-legacy.lua"
+local modules_dir = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/modules/"
+dofile(modules_dir .. bind_file)
+
 require("modules.rules")
 require("modules.events")
 

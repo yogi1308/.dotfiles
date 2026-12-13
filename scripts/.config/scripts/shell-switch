@@ -27,7 +27,7 @@ stop_shell() {
 }
 
 start() {
-    pass
+    echo legacy >"$profile"
 }
 
 start_legacy() {
@@ -98,4 +98,7 @@ if ! stop_shell; then
 fi
 
 start_"$shell"
+
+# reload Hyprland config so the matching shell keybind file is loaded
+hyprctl reload >/dev/null 2>&1 || true
 
