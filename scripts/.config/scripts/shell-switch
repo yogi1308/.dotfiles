@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+profile=${XDG_CONFIG_HOME:-$HOME/.config}/shell-profile
+wall=$HOME/.dotfiles/backgrounds/.config/backgrounds/bg_edited.jpg
+
+# wait until every daemon and helper is gone, and report whether it worked
+wait_gone() {
+    for _ in {1..20}; do
+        if ! pgrep -x 'waybar|swaync|awww-daemon|noctalia|quickshell' >/dev/null &&
+            ! pgrep -f '[w]aybar-(weather|module-)|[s]waync-client' >/dev/null; then
+            return 0
+        fi
+        sleep 0.1
+    done
+    return 1
+}
+
+stop_shell() {
+    pkill -x waybar
+    pkill -x swaync
+    pkill -x awww-daemon
+    pkill -x noctalia
+    pkill -x quickshell
+    pkill -f '[w]aybar-(weather|module-)'
+    pkill -f '[s]waync-client'
+
+    wait_gone
+}
+
+start() {
+    pass
+}
+
+start_legacy() {
+    swaync &
+    waybar &
+    awww-daemon &
+    sleep 1
+    awww img "$wall"
+    echo legacy >"$profile"
+}
+
+start_noctalia() {
+    noctalia &
+    echo noctalia >"$profile"
+}
+
+start_quickshell() {
+    quickshell &
+    echo quickshell >"$profile"
+}
+
+# put back whatever the failed teardown already killed
+restore() {
+    local was stuck
+    was=$current
+    stuck=$(pgrep -a -x 'waybar|swaync|awww-daemon|noctalia|quickshell' | tr '\n' ' ')
+
+    echo "shell-switch: teardown failed, restoring $was" >&2
+    echo "shell-switch: still running: $stuck" >&2
+    pgrep -af '[w]aybar-(weather|module-)|[s]waync-client' >&2
+
+    case "$was" in
+        "noctalia")
+            pgrep -x noctalia >/dev/null || start_noctalia
+            ;;
+        "quickshell")
+            pgrep -x quickshell >/dev/null || start_quickshell
+            ;;
+        *)
+            if ! pgrep -x swaync >/dev/null; then swaync & fi
+            if ! pgrep -x waybar >/dev/null; then waybar & fi
+            if ! pgrep -x awww-daemon >/dev/null; then
+                awww-daemon &
+                sleep 1
+                awww img "$wall"
+            fi
+            ;;
+    esac
+
+    echo "$was" >"$profile"
+
+    # last, so a restarted notification daemon can actually show it
+    notify-send -u critical "shell-switch: teardown failed" \
+        "still running: $stuck" >/dev/null 2>&1
+}
+
+
+current=$(cat "$profile" 2>/dev/null || echo legacy)
+
+shell=${1:-}
+[ "$shell" = start ] && shell=$current
+case $shell in legacy|noctalia|quickshell) ;; *) echo "usage: shell-switch [start|legacy|noctalia|quickshell]" >&2; exit 1 ;; esac
+
+# never start the target over a half-dead shell
+if ! stop_shell; then
+    restore
+    exit 1
+fi
+
+start_"$shell"
+
