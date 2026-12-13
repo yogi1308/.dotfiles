@@ -32,7 +32,6 @@
     ],
     "modules-right": [
         "custom/toggle-sleep",
-        // "custom/kdeconnect",
         "custom/nectarlink",
         "custom/notification",
         "backlight",
@@ -345,14 +344,6 @@
         "return-type": "json",
         "hide-empty-text": true
     },
-    // "custom/kdeconnect": {
-        // "exec": "~/.config/waybar/kdeconnect.sh",
-        // "return-type": "json",
-        // "interval": 10,
-        // "tooltip": true,
-        // "on-click": "kdeconnect-app",       // opens KDE Connect GUI
-        // "format": "{}"
-    // },
     "custom/nectarlink": {
         "exec": "~/.config/waybar/scripts/nectarlink.sh",
         "return-type": "json",
