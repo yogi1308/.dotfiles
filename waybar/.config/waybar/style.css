@@ -400,15 +400,15 @@ tooltip {
     font-weight: bold;
 }
 
-#custom-kdeconnect {
+#custom-nectarlink {
     padding: 0 8px;
 }
 
-#custom-kdeconnect.connected {
+#custom-nectarlink.connected {
     color: @neon-mint;
 }
 
-#custom-kdeconnect.disconnected {
+#custom-nectarlink.disconnected {
     color: @warning-red;
 }
 
