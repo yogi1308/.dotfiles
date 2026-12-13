@@ -71,9 +71,16 @@ hl.bind(vars.mainMod .. " + SHIFT + 9", hl.dsp.window.move({ workspace = 9 }))
 hl.bind(vars.mainMod .. " + SHIFT + 0", hl.dsp.window.move({ workspace = 10 }))
 
 -- screenshots
-hl.bind("PRINT", hl.dsp.exec_cmd("hyprshot -z -m region -o ~/Pictures/Screenshots"))
-hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd("hyprshot -z -m window -o ~/Pictures/Screenshots"))
-hl.bind("CTRL + SHIFT + PRINT", hl.dsp.exec_cmd("hyprshot -z -m output -o ~/Pictures/Screenshots"))
+-- Take a screenshot, then notify; clicking the notification opens it in satty.
+local function screenshot(mode)
+	return [[f="$HOME/Pictures/Screenshots/$(date +%Y-%m-%d-%H%M%S)_hyprshot.png"; hyprshot -s -z -m ]]
+		.. mode
+		.. [[ -o "$HOME/Pictures/Screenshots" -f "${f##*/}" || true; for i in $(seq 50); do [ -f "$f" ] && break; sleep 0.1; done; [ -f "$f" ] || exit 0; sleep 0.1; [ "$(notify-send -a Hyprshot -i "$f" -t 10000 -A "default=Edit in Satty" "Screenshot saved" "Click to open in Satty")" = default ] && exec satty --filename "$f"]]
+end
+
+hl.bind("PRINT", hl.dsp.exec_cmd(screenshot("region")))
+hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd(screenshot("window")))
+hl.bind("CTRL + SHIFT + PRINT", hl.dsp.exec_cmd(screenshot("output")))
 
 -- recording
 hl.bind(
