@@ -137,23 +137,6 @@ hl.bind(vars.mainMod .. " + SHIFT + 9", hl.dsp.window.move({ workspace = 9 }))
 hl.bind(vars.mainMod .. " + SHIFT + 0", hl.dsp.window.move({ workspace = 10 }))
 
 
--- screenshots
--- Take a screenshot, then notify; clicking the notification opens it in satty.
-local function screenshot(mode)
-	return [[f="$HOME/Pictures/Screenshots/$(date +%Y-%m-%d-%H%M%S)_hyprshot.png"; hyprshot -s -z -m ]]
-		.. mode
-		.. [[ -o "$HOME/Pictures/Screenshots" -f "${f##*/}" || true; for i in $(seq 50); do [ -f "$f" ] && break; sleep 0.1; done; [ -f "$f" ] || exit 0; sleep 0.1; [ "$(notify-send -a Hyprshot -i "$f" -t 10000 -A "default=Edit in Satty" "Screenshot saved" "Click to open in Satty")" = default ] && exec satty --filename "$f"]]
-end
-
-
--- Screenshot (region)
-hl.bind("PRINT", hl.dsp.exec_cmd(screenshot("region")))
--- Screenshot (window)
-hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd(screenshot("window")))
--- Screenshot (output)
-hl.bind("CTRL + SHIFT + PRINT", hl.dsp.exec_cmd(screenshot("output")))
-
-
 -- recording
 -- Toggle recording (region)
 hl.bind(
@@ -171,35 +154,6 @@ hl.bind(
 )
 
 
--- media
--- Volume up
-hl.bind(
-	"XF86AudioRaiseVolume",
-	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; swayosd-client --output-volume +1"),
-	{ locked = true, repeating = true }
-)
--- Volume down
-hl.bind(
-	"XF86AudioLowerVolume",
-	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; swayosd-client --output-volume -1"),
-	{ locked = true, repeating = true }
-)
--- Mute volume
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("swayosd-client --output-volume mute-toggle"), { locked = true })
--- Mute microphone
-hl.bind(
-	"XF86AudioMicMute",
-	hl.dsp.exec_cmd(
-		'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && swayosd-client --custom-message "Microphone" --custom-icon "source-volume-muted-symbolic" || swayosd-client --custom-message "Microphone" --custom-icon "source-volume-high-symbolic")'
-	),
-	{ locked = true, repeating = true }
-)
--- Brightness up
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("swayosd-client --brightness +5"), { locked = true, repeating = true })
--- Brightness down
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("swayosd-client --brightness -5"), { locked = true, repeating = true })
-
-
 -- Play/pause media
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 -- Play/pause media
@@ -210,22 +164,10 @@ hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
 
--- Caps Lock indicator
-hl.bind(
-	"Caps_Lock",
-	hl.dsp.exec_cmd(
-		'sleep 0.2 && (cat /sys/class/leds/*capslock*/brightness | grep -q 1 && swayosd-client --custom-message "Caps Lock On" --custom-icon "caps-lock-on" || swayosd-client --custom-message "Caps Lock Off" --custom-icon "capslock-disabled-symbolic")'
-	),
-	{ locked = true }
-)
-
-
 
 -- custom keybinds
 -- Extract text (OCR)
 hl.bind(vars.mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("~/.dotfiles/scripts/.config/scripts/text-extractor.sh"))
--- Color picker
-hl.bind(vars.mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 -- Show desktop
 hl.bind(vars.mainMod .. " + D", hl.dsp.exec_cmd("~/.dotfiles/scripts/.config/scripts/show-desktop.sh"))
 

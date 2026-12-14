@@ -11,8 +11,10 @@ hl.on("hyprland.start", function()
 end)
 
 -- custom events
-hl.on("monitor.added", function() -- restore the wallpaper when a monitor is connected
-	hl.exec_cmd("awww img " .. vars.wallpaper)
+hl.on("monitor.added", function() -- restore the wallpaper when a monitor is connected (legacy only)
+	if vars.shell == "legacy" then
+		hl.exec_cmd("awww img " .. vars.wallpaper)
+	end
 end)
 
 hl.on("window.open", function(w) -- maximize the first window on each workspace; later ones stay floating
