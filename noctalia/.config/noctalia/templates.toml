@@ -1,0 +1,5 @@
+# Hyprland colors: render the resolved Noctalia palette to hypr/noctalia.lua.
+# modules/colors.lua loads it only when the shell profile is "noctalia".
+[theme.templates.user.hyprland]
+input_path = "$XDG_CONFIG_HOME/noctalia/templates/hyprland.lua"
+output_path = "$XDG_CONFIG_HOME/hypr/noctalia.lua"

@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Snapshot and restore the app configs touched by Noctalia theme templates.
+
+  noctalia-theme snapshot   record pre-Noctalia state (append-only)
+  noctalia-theme restore    write that state back and run the enabled undo hooks
+  noctalia-theme watch      same, per template, when one is turned off in-session
+
+Built-in and community templates go through the same path: every declared
+output_path is recorded as "gen" and every config a post-hook rewrites as "cfg"
+(see EDITED), because several of those hooks are destructive.
+"""
+
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+for _var, _rel in (
+    ("XDG_CONFIG_HOME", ".config"),
+    ("XDG_DATA_HOME", ".local/share"),
+    ("XDG_CACHE_HOME", ".cache"),
+    ("XDG_STATE_HOME", ".local/state"),
+):
+    os.environ.setdefault(_var, str(HOME / _rel))
+
+NOCTALIA = Path(os.environ["XDG_STATE_HOME"]) / "noctalia"
+STATE = Path(os.environ["XDG_STATE_HOME"]) / "noctalia-theme"
+FILES = STATE / "files"
+MANIFEST = STATE / "manifest.tsv"
+BUILTIN = Path("/usr/share/noctalia/assets/templates")
+
+# Post-hooks rewrite an existing config in place; template.toml cannot express
+# that, so list those targets per template id here (built-in and community).
+ZEN = [
+    f"~/{_root}/chrome/{_file}"
+    for _root in (".config/zen/*", ".zen/*")
+    for _file in ("userChrome.css", "userContent.css", "user.js")
+]
+TB_ROOTS = [
+    "~/.config/thunderbird",
+    "~/.thunderbird",
+    "~/.var/app/org.mozilla.Thunderbird/.thunderbird",
+    "~/snap/thunderbird/common/.thunderbird",
+]
+BB_ROOTS = [
+    "~/.config/betterbird",
+    "~/.betterbird",
+    "~/.var/app/eu.betterbird.Betterbird/.betterbird",
+    "~/.var/app/eu.betterbird.Betterbird/.thunderbird",
+    "~/snap/betterbird/common/.betterbird",
+    "~/snap/betterbird/common/.thunderbird",
+]
+VIVALDI_ROOTS = [
+    "~/.config/vivaldi",
+    "~/.config/vivaldi-snapshot",
+    "~/.var/app/com.vivaldi.Vivaldi/config/vivaldi",
+    "~/.var/app/com.vivaldi.Vivaldi.Snapshot/config/vivaldi-snapshot",
+]
+TB_FILES = ("*/user.js", "*/chrome/userChrome.css")
+BB_FILES = ("*/user.js", "*/chrome/userChrome.css", "*/chrome/userContent.css")
+VIVALDI_FILES = ("Default/Preferences", "Profile */Preferences")
+EDITED = {
+    # built-in templates
+    "alacritty": ["~/.config/alacritty/alacritty.toml"],
+    "btop": ["~/.config/btop/btop.conf"],
+    "cava": ["~/.config/cava/config"],
+    "foot": ["~/.config/foot/foot.ini"],
+    "ghostty": ["~/.config/ghostty/config", "~/.config/ghostty/config.ghostty"],
+    "gtk3": ["~/.config/gtk-3.0/gtk.css"],
+    "gtk4": ["~/.config/gtk-4.0/gtk.css"],
+    "hyprland": ["~/.config/hypr/hyprland.lua"],
+    "kitty": ["~/.config/kitty/kitty.conf"],
+    "labwc": ["~/.config/labwc/rc.xml"],
+    "mango": ["~/.config/mango/config.conf"],
+    "niri": ["~/.config/niri/config.kdl"],
+    "scroll": ["~/.config/scroll/config"],
+    "sway": ["~/.config/sway/config"],
+    "umbriel": ["~/.config/umbriel/config.toml"],
+    "wezterm": ["~/.config/wezterm/wezterm.lua"],
+    # community templates
+    "antigravity": ["~/.gemini/config/config.json"],
+    "bat": ["~/.config/bat/config"],
+    "betterbird": [f"{r}/{f}" for r in BB_ROOTS for f in BB_FILES],
+    "brave": [
+        "~/.config/BraveSoftware/Brave-Browser/Default/Preferences",
+        "~/.config/BraveSoftware/Brave-Browser/Default/Secure Preferences",
+    ],
+    "brave-origin": [
+        "~/.config/BraveSoftware/Brave-Origin/Default/Preferences",
+        "~/.config/BraveSoftware/Brave-Origin/Default/Secure Preferences",
+    ],
+    "calibre": [
+        "~/.config/calibre/gui.json",
+        "~/.var/app/com.calibre_ebook.calibre/config/calibre/gui.json",
+    ],
+    "driftwm": ["~/.config/driftwm/config.toml"],
+    "fastfetch": ["~/.config/fastfetch/config.jsonc"],
+    "fcitx5": ["~/.config/fcitx5/conf/classicui.conf"],
+    "fuzzel": ["~/.config/fuzzel/fuzzel.ini"],
+    "halloy": ["~/.config/halloy/config.toml"],
+    "herdr": ["~/.config/herdr/config.toml"],
+    "hyprfm": ["~/.config/hyprfm/config.toml"],
+    "jay": ["~/.config/jay/config.toml"],
+    "lazydocker": ["~/.config/lazydocker/config.yml"],
+    "lazygit": ["~/.config/lazygit/config.yml"],
+    "lazyvim": ["~/.config/nvim/lua/plugins/noctalia.lua"],
+    "lsd": ["~/.config/lsd/config.yaml"],
+    "micro": ["~/.config/micro/settings.json"],
+    "musescore": ["~/.config/MuseScore/MuseScore4.ini"],
+    "nvim-base16": ["~/.config/nvim/init.lua", "~/.config/nvim/lua/plugins/base16.lua"],
+    "openmeters": [
+        "~/.config/openmeters/settings.json",
+        "~/.var/app/io.github.nolight132.openmeters/config/openmeters/settings.json",
+    ],
+    "pear-desktop": ["~/.config/YouTube Music/config.json"],
+    "pi-agent": ["~/.pi/agent/settings.json"],
+    "ratune": ["~/.config/ratune/config.toml"],
+    "retch": ["~/.config/retch/config.toml"],
+    "rio": ["~/.config/rio/config.toml"],
+    "senpai": ["~/.config/senpai/senpai.scfg"],
+    "sioyek": ["~/.config/sioyek/prefs_user.config"],
+    "snappy-switcher": [
+        "~/.config/snappy-switcher/config.ini",
+        "~/.cache/snappy-switcher/config.ini",
+    ],
+    "sonora": ["~/.config/sonora/settings.json"],
+    "sonora-flatpak": ["~/.var/app/io.github.nolight132.sonora/config/sonora/settings.json"],
+    "starship": ["~/.config/starship.toml"],
+    "superfile": ["~/.config/superfile/config.toml"],
+    "thunderbird": [f"{r}/{f}" for r in TB_ROOTS for f in TB_FILES],
+    "tmux": ["~/.tmux.conf", "~/.config/tmux/tmux.conf"],
+    "velo": ["~/.config/velo/config"],
+    "vivaldi": [f"{r}/{f}" for r in VIVALDI_ROOTS for f in VIVALDI_FILES],
+    "walker": ["~/.config/walker/config.toml"],
+    "yazi": ["~/.config/yazi/theme.toml"],
+    "zen_browser_chrome": ZEN,
+    "zen_browser_content": ZEN,
+}
+
+
+def expand(pattern):
+    pattern = os.path.expandvars(os.path.expanduser(pattern))
+    if any(c in pattern for c in "*?["):
+        return glob.glob(pattern)
+    return [pattern]
+
+
+def catalog():
+    """id -> (source dir, template entry) for built-in and cached community templates."""
+    sources = [(BUILTIN, BUILTIN / "builtin.toml")]
+    sources += [
+        (dir, dir / "template.toml")
+        for dir in sorted((NOCTALIA / "community-templates").glob("*/"))
+    ]
+    found = {}
+    for base, toml in sources:
+        try:
+            data = tomllib.loads(toml.read_text())
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+        for tid, entry in data.get("templates", {}).items():
+            found[tid] = (base, entry)
+    return found
+
+
+def outputs(base, entry, resolve_dynamic=True):
+    paths = entry.get("output_path", [])
+    if isinstance(paths, str):
+        paths = [paths]
+    dynamic = entry.get("output_path_dynamic")
+    if resolve_dynamic and dynamic:
+        command = dynamic.replace("{{ config_dir }}", str(base))
+        result = subprocess.run(command, shell=True, capture_output=True, text=True)
+        paths = [*paths, *result.stdout.split()]
+    return [Path(os.path.expandvars(os.path.expanduser(p))) for p in paths]
+
+
+def enabled():
+    """Template ids currently applied; None while settings.toml is mid-write."""
+    try:
+        data = tomllib.loads((NOCTALIA / "settings.toml").read_text())
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    templates = data.get("theme", {}).get("templates", {})
+    ids = set(templates.get("builtin_ids", []))
+    if templates.get("enable_community_templates"):
+        ids |= set(templates.get("community_ids", []))
+    return ids
+
+
+def app_paths(templates, tid):
+    base, entry = templates.get(tid, (None, {}))
+    paths = outputs(base, entry) if base else []
+    return {str(Path(p)) for p in paths} | {
+        str(Path(p)) for pattern in EDITED.get(tid, []) for p in expand(pattern)
+    }
+
+
+def save(path, target):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(path, target)
+
+
+def record(manifest, seen, kind, path):
+    key = str(path)
+    target = FILES / key.lstrip("/")
+    if key in seen:
+        # entries recorded absent can appear later (app installed/configured)
+        if not target.exists() and path.exists():
+            save(path, target)
+        return
+    seen.add(key)
+    manifest.write(f"{kind}\t{key}\n")
+    if path.exists():
+        save(path, target)
+
+
+def snapshot(templates):
+    STATE.mkdir(parents=True, exist_ok=True)
+    seen = set()
+    if MANIFEST.exists():
+        seen = {line.split("\t", 1)[1] for line in MANIFEST.read_text().splitlines()}
+    active = enabled() or set()
+    with MANIFEST.open("a") as manifest:
+        for tid, (base, entry) in templates.items():
+            # output_path_dynamic runs template code (may prompt or create dirs),
+            # so only evaluate it for templates Noctalia has actually applied.
+            for path in outputs(base, entry, tid in active):
+                record(manifest, seen, "gen", path)
+            for pattern in EDITED.get(tid, []):
+                for path in expand(pattern):
+                    record(manifest, seen, "cfg", Path(path))
+
+
+def rewrite(keep):
+    """Restore manifest entries accepted by keep(kind, key); absent ones are deleted."""
+    if not MANIFEST.exists():
+        return
+    for line in MANIFEST.read_text().splitlines():
+        kind, key = line.split("\t", 1)
+        if not keep(kind, key):
+            continue
+        path, saved = Path(key), FILES / key.lstrip("/")
+        if saved.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(saved, path)
+        else:
+            path.unlink(missing_ok=True)
+
+
+def undo(templates, ids):
+    for tid in ids:
+        base, entry = templates.get(tid, (None, {}))
+        hook = entry.get("undo_hook", "").replace("{{ config_dir }}", str(base))
+        if hook and "{{" not in hook:
+            subprocess.run(hook, shell=True, capture_output=True)
+
+
+def restore(templates):
+    ids = enabled() or set()
+
+    touched = {path for tid in ids for path in app_paths(templates, tid)}
+    rewrite(lambda kind, key: kind == "gen" or key in touched)
+    undo(templates, ids)
+
+    state = NOCTALIA / "state.toml"
+    if state.exists():
+        state.write_text(
+            re.sub(
+                r"(?m)^(applied_(?:builtin|community)_ids\s*)=.*$",
+                r'\1= ""',
+                state.read_text(),
+            )
+        )
+
+
+def watch(templates):
+    """Follow settings.toml and restore apps the user disables while Noctalia runs."""
+    last = enabled() or set()
+    while True:
+        time.sleep(1)
+        current = enabled()
+        if current is None:
+            continue
+        if gone := last - current:
+            pruned = {
+                path for tid in gone for path in app_paths(templates, tid)
+            } - {path for tid in current for path in app_paths(templates, tid)}
+            rewrite(lambda kind, key: key in pruned)
+            undo(templates, gone)
+        last = current
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in ("snapshot", "restore", "watch"):
+        sys.exit("usage: noctalia-theme snapshot|restore|watch")
+    templates = catalog()
+    {"snapshot": snapshot, "restore": restore, "watch": watch}[sys.argv[1]](templates)
+
+
+if __name__ == "__main__":
+    main()
