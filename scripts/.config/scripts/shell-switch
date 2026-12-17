@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 profile=${XDG_CONFIG_HOME:-$HOME/.config}/shell-profile
 wall=$HOME/.dotfiles/backgrounds/.config/backgrounds/bg_edited.jpg
+scripts=$(dirname "$(readlink -f "$0")")
 
 # wait until every daemon and helper is gone, and report whether it worked
+# (swayosd-server included: it must be dead before noctalia starts, or its
+# automatic keyboard-backlight OSD fires alongside Noctalia's)
 wait_gone() {
     for _ in {1..20}; do
-        if ! pgrep -x 'waybar|swaync|awww-daemon|noctalia|quickshell' >/dev/null &&
+        if ! pgrep -x 'waybar|swaync|awww-daemon|noctalia|quickshell|swayosd-server' >/dev/null &&
             ! pgrep -f '[w]aybar-(weather|module-)|[s]waync-client' >/dev/null; then
             return 0
         fi
@@ -20,10 +23,19 @@ stop_shell() {
     pkill -x awww-daemon
     pkill -x noctalia
     pkill -x quickshell
+    pkill -x swayosd-server
+    clipse -kill 
+    pkill -f '[n]octalia-theme watch'
     pkill -f '[w]aybar-(weather|module-)'
     pkill -f '[s]waync-client'
 
     wait_gone
+
+    # leaving Noctalia: put every app config its templates touched back
+    if [ "$current" = noctalia ]; then
+        "$scripts/noctalia-theme" restore || echo "shell-switch: theme restore failed" >&2
+    fi
+    return 0
 }
 
 start() {
@@ -34,18 +46,25 @@ start_legacy() {
     swaync &
     waybar &
     awww-daemon &
+    swayosd-server &
     sleep 1
     awww img "$wall"
+    clipse -listen&
     echo legacy >"$profile"
 }
 
 start_noctalia() {
+    "$scripts/noctalia-theme" snapshot
+    if ! pgrep -f '[n]octalia-theme watch' >/dev/null; then
+        "$scripts/noctalia-theme" watch &
+    fi
     noctalia &
     echo noctalia >"$profile"
 }
 
 start_quickshell() {
     quickshell &
+    swayosd-server &
     echo quickshell >"$profile"
 }
 
@@ -53,7 +72,7 @@ start_quickshell() {
 restore() {
     local was stuck
     was=$current
-    stuck=$(pgrep -a -x 'waybar|swaync|awww-daemon|noctalia|quickshell' | tr '\n' ' ')
+    stuck=$(pgrep -a -x 'waybar|swaync|awww-daemon|noctalia|quickshell|swayosd-server' | tr '\n' ' ')
 
     echo "shell-switch: teardown failed, restoring $was" >&2
     echo "shell-switch: still running: $stuck" >&2
@@ -61,10 +80,12 @@ restore() {
 
     case "$was" in
         "noctalia")
+            pkill -x swayosd-server
             pgrep -x noctalia >/dev/null || start_noctalia
             ;;
         "quickshell")
             pgrep -x quickshell >/dev/null || start_quickshell
+            if ! pgrep -x swayosd-server >/dev/null; then swayosd-server & fi
             ;;
         *)
             if ! pgrep -x swaync >/dev/null; then swaync & fi
@@ -74,6 +95,7 @@ restore() {
                 sleep 1
                 awww img "$wall"
             fi
+            if ! pgrep -x swayosd-server >/dev/null; then swayosd-server & fi
             ;;
     esac
 
