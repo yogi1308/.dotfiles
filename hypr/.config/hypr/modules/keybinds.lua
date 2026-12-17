@@ -107,8 +107,24 @@ hl.bind(vars.mainMod .. " + 7", hl.dsp.focus({ workspace = 7 }))
 hl.bind(vars.mainMod .. " + 8", hl.dsp.focus({ workspace = 8 }))
 -- Go to workspace 9
 hl.bind(vars.mainMod .. " + 9", hl.dsp.focus({ workspace = 9 }))
--- Go to workspace 10
-hl.bind(vars.mainMod .. " + 0", hl.dsp.focus({ workspace = 10 }))
+-- Highest existing (non-special) workspace id, evaluated at bind press time
+local function last_workspace()
+	local last = 0
+	for _, workspace in ipairs(hl.get_workspaces()) do
+		if not workspace.special and workspace.id > last then
+			last = workspace.id
+		end
+	end
+	return last
+end
+
+-- Go to last workspace
+hl.bind(vars.mainMod .. " + 0", function()
+	local last = last_workspace()
+	if last > 0 then
+		hl.dispatch(hl.dsp.focus({ workspace = last }))
+	end
+end)
 -- Next workspace
 hl.bind(vars.mainMod .. " + TAB", hl.dsp.focus({ workspace = "e+1" }))
 -- Previous workspace
@@ -133,8 +149,13 @@ hl.bind(vars.mainMod .. " + SHIFT + 7", hl.dsp.window.move({ workspace = 7 }))
 hl.bind(vars.mainMod .. " + SHIFT + 8", hl.dsp.window.move({ workspace = 8 }))
 -- Move window to workspace 9
 hl.bind(vars.mainMod .. " + SHIFT + 9", hl.dsp.window.move({ workspace = 9 }))
--- Move window to workspace 10
-hl.bind(vars.mainMod .. " + SHIFT + 0", hl.dsp.window.move({ workspace = 10 }))
+-- Move window to last workspace
+hl.bind(vars.mainMod .. " + SHIFT + 0", function()
+	local last = last_workspace()
+	if last > 0 then
+		hl.dispatch(hl.dsp.window.move({ workspace = last }))
+	end
+end)
 
 
 -- recording

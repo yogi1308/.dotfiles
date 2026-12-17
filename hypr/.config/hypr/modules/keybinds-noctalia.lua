@@ -20,8 +20,8 @@ hl.bind(vars.mainMod .. " + M", hl.dsp.exec_cmd("noctalia msg panel-toggle sessi
 hl.bind(vars.mainMod .. " + Escape", hl.dsp.exec_cmd("noctalia msg notification-clear-active"))
 -- Reload shell config
 hl.bind(vars.mainMod .. " + ALT + R", hl.dsp.exec_cmd("noctalia msg config-reload"))
--- Toggle bar visibility
-hl.bind(vars.mainMod .. " + B", hl.dsp.exec_cmd("noctalia msg bar-toggle"))
+-- Toggle bar reserve_space + auto_hide + background_opacity (0 hidden / 1 visible) + margins (0 visible / 2 when auto_hide=true and reserve_space=false; persistent, via config-set; see scripts/noctalia-toggle-bar.sh)
+hl.bind(vars.mainMod .. " + B", hl.dsp.exec_cmd("~/.config/scripts/noctalia-toggle-bar.sh"))
 -- Toggle idle inhibitor (caffeine)
 hl.bind(vars.mainMod .. " + SHIFT + I", hl.dsp.exec_cmd("noctalia msg caffeine-toggle"))
 -- Cycle Through Tabs
@@ -62,4 +62,4 @@ hl.bind("CTRL + SHIFT + PRINT", hl.dsp.exec_cmd("noctalia msg screenshot-fullscr
 
 
 -- Color picker
-hl.bind(vars.mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("noctalia msg color-pick"))
+hl.bind(vars.mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("noctalia msg plugin oldirtty/color_picker:service all pick"))

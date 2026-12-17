@@ -1,8 +1,9 @@
 #!/bin/bash
 # Keybind cheatsheet. Desc = comment above each bind in keybinds.lua.
-D="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+C="${XDG_CONFIG_HOME:-$HOME/.config}"
+D="$C/hypr"
 
-mapfile -t RAW < <(lua - "$D" <<'EOF'
+mapfile -t RAW < <(lua - "$D" "$C" <<'EOF'
 package.path = arg[1] .. "/?.lua;" .. package.path
 local function dsp(p) return setmetatable({}, {
     __index = function(_, k) return dsp(p .. "." .. k) end,
@@ -21,10 +22,15 @@ local function cmd(d)
 end
 hl = { dsp = dsp("hl.dsp"), bind = function(k, d) print(k .. "\t" .. cmd(d):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end }
 dofile(arg[1] .. "/modules/keybinds.lua")
+local pf = io.open(arg[2] .. "/shell-profile", "r")
+local sel = pf and pf:read("*l") or "legacy"
+if sel ~= "noctalia" then sel = "legacy" end
+dofile(arg[1] .. "/modules/keybinds-" .. sel .. ".lua")
 EOF
 )
 
-mapfile -t DESCS < <(awk '/^--/{d=$0} /hl\.bind\(/{print d}' "$D/modules/keybinds.lua" | sed 's/^-- *//')
+sel=$(cat "$C/shell-profile" 2>/dev/null); [ "$sel" = noctalia ] || sel=legacy
+mapfile -t DESCS < <(awk '/^--/{d=$0} /hl\.bind\(/{print d}' "$D/modules/keybinds.lua" "$D/modules/keybinds-$sel.lua" | sed 's/^-- *//')
 
 BINDINGS=()
 for i in "${!RAW[@]}"; do
