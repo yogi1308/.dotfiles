@@ -8,3 +8,4 @@ export PYENV_ROOT="$HOME/.pyenv"
 [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
 eval "$(pyenv init - zsh)"
 alias nwhim='NVIM_APPNAME=nwhimsy nvim'
+alias og-nvim='NVIM_APPNAME=og-nvim nvim'
