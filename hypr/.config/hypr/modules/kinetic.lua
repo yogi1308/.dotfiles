@@ -1,5 +1,5 @@
--- hypr-kinetic-scroll (local fork at ~/hypr-kinetic-scroll)
-hl.plugin.load((os.getenv("HOME") or "") .. "/hypr-kinetic-scroll/dist/hypr-kinetic-scroll.so")
+-- hypr-kinetic-scroll (local fork at ~/.dotfiles/hypr-kinetic-scroll)
+hl.plugin.load((os.getenv("HOME") or "") .. "/.dotfiles/hypr-kinetic-scroll/dist/hypr-kinetic-scroll.so")
 
 -- Options are registered on load and reset on every config reload, so apply
 -- them from config.reloaded.
