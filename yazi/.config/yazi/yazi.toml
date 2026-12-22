@@ -2,3 +2,7 @@
 edit = [
 	{ run = "${EDITOR:-nvim} %s", desc = "$EDITOR", for = "unix", block = true },
 ]
+
+[mgr]
+sort_by = "mtime"
+sort_reverse = true
