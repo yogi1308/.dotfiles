@@ -2,19 +2,15 @@ local vars = require("modules.vars")
 
 -- on startup
 hl.on("hyprland.start", function()
-	hl.exec_cmd("hypridle & hyprsunset & playerctld & swayosd-server & hyprmoncfgd & mpd & clipse -listen & nectarlink-desktop --minimized &")
-	hl.exec_cmd("~/.config/scripts/shell-switch start")
-	hl.exec_cmd('gsettings set org.gnome.desktop.interface gtk-theme "Adwaita-dark"')
-	hl.exec_cmd('gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"')
-	hl.exec_cmd(vars.terminal, { workspace = "1 silent" })
-	hl.exec_cmd(vars.browser, { workspace = "2 silent" })
+	hl.exec_cmd(
+		"hypridle & hyprsunset & playerctld & swayosd-server & hyprmoncfgd & mpd & clipse -listen & nectarlink-desktop --minimized &"
+	)
+	hl.exec_cmd("~/.config/scripts/startup '" .. vars.terminal .. "' 1 '" .. vars.browser .. "' 2")
 end)
 
 -- custom events
 hl.on("monitor.added", function() -- restore the wallpaper when a monitor is connected (legacy only)
-	if vars.shell == "legacy" then
-		hl.exec_cmd("awww img " .. vars.wallpaper)
-	end
+	if vars.shell == "legacy" then hl.exec_cmd("awww img " .. vars.wallpaper) end
 end)
 
 hl.on("window.open", function(w) -- maximize the first window on each workspace; later ones stay floating

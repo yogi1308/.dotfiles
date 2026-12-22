@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+"$HOME/.config/scripts/shell-switch" start
+gsettings set org.gnome.desktop.interface gtk-theme "Adwaita-dark"
+gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
+hyprctl dispatch "hl.dsp.exec_cmd(\"$1\", { workspace = \"$2 silent\" })"
+hyprctl dispatch "hl.dsp.exec_cmd(\"$3\", { workspace = \"$4 silent\" })"

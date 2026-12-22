@@ -60,6 +60,8 @@ start_noctalia() {
     fi
     noctalia &
     echo noctalia >"$profile"
+    local state=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/state.toml
+    until [ -f "$state" ] && grep -qE '^applied_(builtin|community)_ids = "[^"]' "$state"; do sleep 0.1; done
 }
 
 start_quickshell() {
