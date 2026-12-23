@@ -193,3 +193,18 @@ hl.bind(vars.mainMod .. " + D", hl.dsp.exec_cmd("~/.dotfiles/scripts/.config/scr
 
 -- Shell menu (rofi)
 hl.bind(vars.mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/rofi/shell-menu.sh"), { description = "Shell menu" })
+
+-- Play Next
+hl.bind(
+	vars.mainMod .. " + XF86AudioRaiseVolume",
+	hl.dsp.exec_cmd("playerctl next"),
+	{ locked = true, repeating = false, description = "Play Next" }
+)
+-- Pause/Play
+hl.bind(
+	vars.mainMod .. " + XF86AudioLowerVolume",
+	hl.dsp.exec_cmd("playerctl play-pause"),
+	{ locked = true, repeating = false, description = "Pause/Resume" }
+)
+-- Play Previous
+hl.bind(vars.mainMod .. " + XF86AudioMute", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Play Previous" })

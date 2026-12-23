@@ -92,6 +92,9 @@
     }
   },
   "display": {
+    "size": {
+      "binaryPrefix": "si"
+    },
     "color": {
       "keys": "#d23a25",
       "title": "#00baff"
